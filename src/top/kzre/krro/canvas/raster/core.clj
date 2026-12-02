@@ -2,15 +2,14 @@
   "光栅图层实现：通过画布 API 获取底层数组进行批量渲染，提升性能。
    提供激活光栅后端的便捷函数，替换 *merge-layer!* 并注册 :raster 图层。"
   (:require
-   [taoensso.tufte :as p]
-   [top.kzre.krro.canvas.core.layer.render.composite :as composite]
-   [top.kzre.krro.canvas.core.layer.util :as lu]
-   [top.kzre.krro.canvas.raster.spec]
-   [top.kzre.krro.core.util.promise :as promise])
+    [taoensso.timbre :as log]
+    [taoensso.tufte :as p]
+    [top.kzre.krro.canvas.core.layer.core :as layer.core]
+    [top.kzre.krro.canvas.core.layer.render.composite :as composite]
+    [top.kzre.krro.core.util.promise :as promise])
   (:import
    (java.util UUID)
-   (top.kzre.colorutils.color RGB)
-   (top.kzre.krro.canvas.core.layer PixelBlitter)
+   (top.kzre.krro.canvas.core.layer PixelBlitter PixelBlitter$BlitterRequest)
    (top.kzre.krro.util.tile TiledCanvas)))
 
 (defn make-raster-layer
@@ -49,7 +48,7 @@
              :name       name
              :opacity    opacity
              :blend-mode blend-mode
-             :visible   visible
+             :visible?   visible
              :backend    backend
              :canvas     canvas}
             (select-keys opts [:x :y :scale-x :scale-y :rotation :mask])))))
@@ -61,19 +60,27 @@
            dirty-tiles subpixel?]
     :or   {subpixel? false}}]
   (let [src-canvas (:canvas layer)
-        blend-mode (lu/blend-mode-str (:blend-mode layer) :normal)
-        opacity    (float (get layer :opacity 1.0))
-        transform  (get layer :transform lu/identity-matrix)
-        matrix2d   (float-array transform)]
+        blend-mode (layer.core/blend-mode layer)
+        opacity    (layer.core/opacity layer)
+        transform  (layer.core/transform layer)
+       ^PixelBlitter$BlitterRequest request
+        (-> (PixelBlitter$BlitterRequest/builder)
+            (.src src-canvas)
+            (.dst canvas)
+            (.viewSize (int view-width) (int view-height))
+            (.matrix2d transform)
+            (.blendMode (name blend-mode))
+            (.opacity (float opacity))
+            (.dirtyTiles dirty-tiles)
+            (.subpixel (boolean subpixel?))
+            (.build))]
     (try
       (p/profile {:id :composite-layer}
                  (p/p :blit-canvas
-                      (PixelBlitter/blit canvas view-width view-height src-canvas
-                                         matrix2d blend-mode opacity
-                                         dirty-tiles
-                                         subpixel?)))
+                      (PixelBlitter/blit request)))
       ;; 原地写成功：返回同一个 canvas，所有权不动
       (promise/resolved canvas)
       (catch Throwable e
+        (log/error "fail to render raster layer: " e)
         ;; 失败：canvas 归 render-batch 所有，由它统一清；此处只透传异常
         (promise/rejected e)))))
