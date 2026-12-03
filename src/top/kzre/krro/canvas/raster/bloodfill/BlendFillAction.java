@@ -1,6 +1,6 @@
 package top.kzre.krro.canvas.raster.bloodfill;
 
-import top.kzre.colorutils.blend.Blends;
+import top.kzre.colorutils.blend.Blend;
 import top.kzre.krro.util.pool.FloatsPool;
 import top.kzre.krro.util.pool.FloatsPools;
 import top.kzre.krro.util.tile.Canvas;
@@ -31,7 +31,7 @@ final class BlendFillAction implements FillAction {
         float[] base = pool.acquire();
         try {
             canvas.getPixel(ix, iy, base);
-            float[] result = Blends.blendWithAlpha(blendMode, base, fillColor);
+            float[] result = Blend.blendWithAlpha(blendMode, base, fillColor);
             inner.apply(x, y, canvas, result);
         } finally {
             pool.release(base);

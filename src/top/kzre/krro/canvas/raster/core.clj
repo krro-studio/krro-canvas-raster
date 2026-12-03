@@ -9,7 +9,7 @@
     [top.kzre.krro.core.util.promise :as promise])
   (:import
    (java.util UUID)
-   (top.kzre.krro.canvas.core.layer PixelBlitter PixelBlitter$BlitterRequest)
+   (top.kzre.krro.canvas.core.layer CanvasBlitter PixelBlitter PixelBlitter$BlitterRequest)
    (top.kzre.krro.util.tile TiledCanvas)))
 
 (defn make-raster-layer
@@ -57,18 +57,20 @@
 (defmethod composite/composite-layer :raster
   [layer ^TiledCanvas canvas
    {:keys [view-width view-height
-           dirty-tiles subpixel?]
+           dirty-tiles subpixel?
+           image-width image-height]
     :or   {subpixel? false}}]
   (let [src-canvas (:canvas layer)
         blend-mode (layer.core/blend-mode layer)
         opacity    (layer.core/opacity layer)
         transform  (layer.core/transform layer)
-       ^PixelBlitter$BlitterRequest request
-        (-> (PixelBlitter$BlitterRequest/builder)
+       ^CanvasBlitter blitter
+        (-> (CanvasBlitter/builder)
             (.src src-canvas)
             (.dst canvas)
             (.viewSize (int view-width) (int view-height))
-            (.matrix2d transform)
+            (.imageSize (int image-width) (int image-height))
+            (.viewMat2d transform)
             (.blendMode (name blend-mode))
             (.opacity (float opacity))
             (.dirtyTiles dirty-tiles)
@@ -77,7 +79,7 @@
     (try
       (p/profile {:id :composite-layer}
                  (p/p :blit-canvas
-                      (PixelBlitter/blit request)))
+                      (.blit blitter)))
       ;; 原地写成功：返回同一个 canvas，所有权不动
       (promise/resolved canvas)
       (catch Throwable e
