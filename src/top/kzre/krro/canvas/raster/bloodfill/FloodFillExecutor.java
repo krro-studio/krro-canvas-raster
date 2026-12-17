@@ -114,17 +114,6 @@ public final class FloodFillExecutor {
                 float[] color = new float[targetCh];
                 ref.getPixel(seedX, seedY, color);
                 return color;
-            } else if (targetCh == 1 && refCh >= 2) {
-                float opacity = ref.getOpacity(seedX, seedY);
-                return new float[]{opacity};
-            } else if (targetCh >= 2 && refCh == 1) {
-                float gray = ref.getGray(seedX, seedY);
-                float[] rgba = new float[targetCh];
-                rgba[0] = gray;
-                rgba[1] = gray;
-                if (targetCh > 2) rgba[2] = gray;
-                if (targetCh > 3) rgba[3] = 1.0f;
-                return rgba;
             }
             throw new UnsupportedOperationException(
                     "Unsupported channel conversion: ref=" + refCh + " target=" + targetCh);

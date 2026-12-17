@@ -4,6 +4,8 @@ import top.kzre.krro.util.tile.Canvas;
 
 final class DirectFillAction implements FillAction {
     static final DirectFillAction INSTANCE = new DirectFillAction();
+
+    private DirectFillAction() {}
     @Override
     public void apply(double x, double y, Canvas canvas, float[] fillColor) {
         int ix = (int) Math.floor(x);

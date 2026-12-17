@@ -9,7 +9,7 @@
     [top.kzre.krro.core.util.promise :as promise])
   (:import
    (java.util UUID)
-   (top.kzre.krro.canvas.core.layer CanvasBlitter PixelBlitter PixelBlitter$BlitterRequest)
+   (top.kzre.krro.canvas.core.layer CanvasBlitter)
    (top.kzre.krro.util.tile TiledCanvas)))
 
 (defn make-raster-layer
